@@ -1,5 +1,4 @@
 import ChatBox from './components/ChatBox';
-import DocumentUpload from './components/DocumentUpload';
 
 function App() {
   return (
@@ -17,10 +16,6 @@ function App() {
             we will seamlessly transition your case to an available agent along with a 
             summary of your chat.
           </p>
-          
-          <div className="upload-section">
-            <DocumentUpload />
-          </div>
         </div>
         
         <div className="chat-section">

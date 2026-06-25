@@ -245,59 +245,168 @@ body {
   margin-bottom: 0.5rem;
 }
 
-.chat-input-area {
+/* Gemini-style Input Area */
+.chat-input-wrapper {
   padding: 1rem 1.5rem;
   background-color: rgba(30, 41, 59, 0.95);
   border-top: 1px solid var(--border-color);
+}
+
+.gemini-input-area {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  background-color: #1e1e1e;
+  border-radius: 24px;
+  padding: 0.5rem 0.75rem;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+  transition: border-color 0.2s;
 }
 
-.chat-input-area input {
-  flex: 1;
-  background-color: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--border-color);
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 0.9375rem;
-  outline: none;
-  transition: all 0.2s;
-  font-family: inherit;
+.gemini-input-area:focus-within {
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
-.chat-input-area input:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+.plus-menu-container {
+  position: relative;
 }
 
-.chat-input-area input:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.chat-input-area button {
-  background-color: var(--primary-color);
-  color: white;
+.plus-button {
+  background-color: rgba(255, 255, 255, 0.05);
   border: none;
-  border-radius: var(--radius-md);
-  padding: 0 1.25rem;
-  font-weight: 500;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.2s;
+}
+
+.plus-button:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.dropdown-menu {
+  position: absolute;
+  bottom: calc(100% + 15px);
+  left: 0;
+  background-color: #202124; /* match standard dark menus */
+  border-radius: 16px;
+  padding: 0.5rem;
+  min-width: 240px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  animation: slideUpMenu 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUpMenu {
+  from { opacity: 0; transform: translateY(10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+
+.menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.menu-item svg {
+  color: #a8c7fa; /* Slightly blue-tinted gray like Gemini */
+  flex-shrink: 0;
+}
+
+.menu-item.has-arrow {
+  justify-content: flex-start;
+}
+
+.menu-item.has-arrow .arrow {
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  margin-left: auto;
+}
+
+.menu-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 0.25rem 0;
+}
+
+.gemini-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0.5rem;
+  outline: none;
   font-family: inherit;
 }
 
-.chat-input-area button:hover:not(:disabled) {
-  background-color: var(--primary-hover);
-  transform: translateY(-1px);
+.gemini-input::placeholder {
+  color: #9aa0a6;
 }
 
-.chat-input-area button:disabled {
-  background-color: var(--border-color);
+.gemini-send-button {
+  background-color: var(--text-primary);
+  color: #1e1e1e;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.gemini-send-button:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.gemini-send-button:disabled {
+  background-color: rgba(255, 255, 255, 0.1);
   color: var(--text-secondary);
   cursor: not-allowed;
 }
+
+.upload-status-toast {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  z-index: 50;
+  animation: fadeIn 0.3s ease-out;
+  box-shadow: var(--shadow-lg);
+}
+.upload-status-toast.info { background-color: rgba(59, 130, 246, 0.95); color: white; border: 1px solid #3b82f6; }
+.upload-status-toast.success { background-color: rgba(16, 185, 129, 0.95); color: white; border: 1px solid #10b981; }
+.upload-status-toast.error { background-color: rgba(239, 68, 68, 0.95); color: white; border: 1px solid #ef4444; }
 
 /* Animations */
 @keyframes fadeIn {
