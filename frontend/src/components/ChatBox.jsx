@@ -9,6 +9,7 @@ const ChatBox = () => {
   const [loading, setLoading] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState(null);
+  const [activeModes, setActiveModes] = useState([]);
   
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -33,6 +34,13 @@ const ChatBox = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const toggleMode = (mode) => {
+    setActiveModes(prev => 
+      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
+    );
+    setIsMenuOpen(false);
+  };
+
   const handleSend = async (e) => {
     e.preventDefault();
     if (!input.trim() || isEscalated) return;
@@ -46,7 +54,7 @@ const ChatBox = () => {
       const response = await fetch('http://localhost:8000/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId, message: userMessage.content }),
+        body: JSON.stringify({ session_id: sessionId, message: userMessage.content, modes: activeModes }),
       });
 
       const data = await response.json();
@@ -108,6 +116,81 @@ const ChatBox = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const renderMessage = (content) => {
+    let rawContent = content;
+    const elements = [];
+    let keyCounter = 0;
+
+    // Parse <thought>
+    const thoughtRegex = /<thought>([\s\S]*?)<\/thought>/g;
+    let thoughtMatch;
+    while ((thoughtMatch = thoughtRegex.exec(rawContent)) !== null) {
+      elements.push(
+        <details key={`thought-${keyCounter++}`} className="rich-block thought-block">
+          <summary>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18H15M12 22V18M9 22H15M10.4 12.6C9.6 12 9 11 9 9.9C9 8.3 10.3 7 12 7C13.7 7 15 8.3 15 9.9C15 11 14.4 12 13.6 12.6C12.9 13.1 12.5 13.9 12.5 14.8V15H11.5V14.8C11.5 13.9 11.1 13.1 10.4 12.6Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2Z" stroke="currentColor" strokeWidth="2"/></svg>
+            Thought Process
+          </summary>
+          <div className="rich-block-content">{thoughtMatch[1].trim()}</div>
+        </details>
+      );
+    }
+    rawContent = rawContent.replace(thoughtRegex, '');
+
+    // Parse <research>
+    const researchRegex = /<research>([\s\S]*?)<\/research>/g;
+    let researchMatch;
+    while ((researchMatch = researchRegex.exec(rawContent)) !== null) {
+      elements.push(
+        <details key={`research-${keyCounter++}`} className="rich-block research-block">
+          <summary>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            Deep Dive Research
+          </summary>
+          <div className="rich-block-content">{researchMatch[1].trim()}</div>
+        </details>
+      );
+    }
+    rawContent = rawContent.replace(researchRegex, '');
+
+    // Parse <search_results>
+    const searchRegex = /<search_results>([\s\S]*?)<\/search_results>/g;
+    let searchMatch;
+    while ((searchMatch = searchRegex.exec(rawContent)) !== null) {
+      elements.push(
+        <div key={`search-${keyCounter++}`} className="rich-block search-block">
+          <div className="search-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/><path d="M2 12H22" stroke="currentColor" strokeWidth="2"/><path d="M12 2C14.5013 4.73835 15.9228 8.29203 16 12C15.9228 15.708 14.5013 19.2616 12 22C9.49872 19.2616 8.07725 15.708 8 12C8.07725 8.29203 9.49872 4.73835 12 2Z" stroke="currentColor" strokeWidth="2"/></svg>
+            Sources Analyzed
+          </div>
+          <div className="rich-block-content">{searchMatch[1].trim()}</div>
+        </div>
+      );
+    }
+    rawContent = rawContent.replace(searchRegex, '');
+
+    // Parse [IMAGE_PROMPT]
+    const imageRegex = /\[IMAGE_PROMPT\]([\s\S]*?)\[\/IMAGE_PROMPT\]/g;
+    let imageMatch;
+    while ((imageMatch = imageRegex.exec(rawContent)) !== null) {
+      const promptText = imageMatch[1].trim();
+      const encodedPrompt = encodeURIComponent(promptText);
+      elements.push(
+        <div key={`image-${keyCounter++}`} className="rich-block image-block">
+          <img src={`https://image.pollinations.ai/prompt/${encodedPrompt}`} alt={promptText} loading="lazy" />
+          <div className="image-caption">{promptText}</div>
+        </div>
+      );
+    }
+    rawContent = rawContent.replace(imageRegex, '');
+
+    if (rawContent.trim()) {
+      elements.push(<div key={`text-${keyCounter++}`} className="text-content">{rawContent.trim()}</div>);
+    }
+
+    return elements.length > 0 ? elements : content;
+  };
+
   return (
     <div className="chat-container">
       <div className="chat-header">
@@ -127,7 +210,7 @@ const ChatBox = () => {
         {messages.map((msg, index) => (
           <div key={index} className={`message-wrapper ${msg.sender}`}>
             <div className={`message-bubble ${msg.sender}`}>
-              {msg.content}
+              {msg.sender === 'bot' ? renderMessage(msg.content) : msg.content}
             </div>
           </div>
         ))}
@@ -154,6 +237,15 @@ const ChatBox = () => {
       )}
 
       <div className="chat-input-wrapper">
+        {activeModes.length > 0 && (
+          <div className="active-modes-container">
+            {activeModes.map(mode => (
+              <span key={mode} className="active-mode-chip" onClick={() => toggleMode(mode)}>
+                {mode} &times;
+              </span>
+            ))}
+          </div>
+        )}
         <form className="gemini-input-area" onSubmit={handleSend}>
           <div className="plus-menu-container" ref={menuRef}>
             <button 
@@ -187,7 +279,7 @@ const ChatBox = () => {
                   <span className="arrow">›</span>
                 </button>
                 <div className="menu-divider"></div>
-                <button type="button" className="menu-item">
+                <button type="button" className={`menu-item ${activeModes.includes('Create image') ? 'active-mode' : ''}`} onClick={() => toggleMode('Create image')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
@@ -195,21 +287,21 @@ const ChatBox = () => {
                   </svg>
                   Create image
                 </button>
-                <button type="button" className="menu-item">
+                <button type="button" className={`menu-item ${activeModes.includes('Thinking') ? 'active-mode' : ''}`} onClick={() => toggleMode('Thinking')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M9 18H15M12 22V18M9 22H15M10.4 12.6C9.6 12 9 11 9 9.9C9 8.3 10.3 7 12 7C13.7 7 15 8.3 15 9.9C15 11 14.4 12 13.6 12.6C12.9 13.1 12.5 13.9 12.5 14.8V15H11.5V14.8C11.5 13.9 11.1 13.1 10.4 12.6Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2Z" stroke="currentColor" strokeWidth="2"/>
                   </svg>
                   Thinking
                 </button>
-                <button type="button" className="menu-item">
+                <button type="button" className={`menu-item ${activeModes.includes('Deep research') ? 'active-mode' : ''}`} onClick={() => toggleMode('Deep research')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     <path d="M21 21L16.65 16.65" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                   Deep research
                 </button>
-                <button type="button" className="menu-item">
+                <button type="button" className={`menu-item ${activeModes.includes('Web search') ? 'active-mode' : ''}`} onClick={() => toggleMode('Web search')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
                     <path d="M2 12H22" stroke="currentColor" strokeWidth="2"/>

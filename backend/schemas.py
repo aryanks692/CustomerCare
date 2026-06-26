@@ -32,6 +32,7 @@ class ConversationResponse(ConversationBase):
 class ChatRequest(BaseModel):
     session_id: str
     message: str
+    modes: Optional[List[str]] = []
 
 class ChatResponse(BaseModel):
     reply: str

@@ -38,8 +38,8 @@ def chat_endpoint(request: schemas.ChatRequest, db: Session = Depends(get_db)):
     # Exclude the last message (the one we just added) since it's the current query
     history = [{"sender": msg.sender, "content": msg.content} for msg in all_messages[:-1]]
 
-    # 4. Generate Answer using RAG with full history
-    bot_reply = generate_answer(request.message, chat_history=history)
+    # 4. Generate Answer using RAG with full history and modes
+    bot_reply = generate_answer(request.message, chat_history=history, modes=request.modes)
 
     # 5. Save bot message
     bot_msg = models.Message(conversation_id=conversation.id, sender="bot", content=bot_reply)

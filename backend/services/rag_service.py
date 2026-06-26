@@ -19,8 +19,8 @@ embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 # The API key should be set in environment variables as GOOGLE_API_KEY
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
 
-# RAG Prompt — now includes chat_history for multi-turn awareness
-system_prompt = (
+# RAG Prompt base
+system_prompt_base = (
     "You are an intelligent customer support assistant. "
     "You have access to company documents, FAQs, manuals, policy files, and any other documents the user has uploaded. "
     "Use the retrieved context below to answer the user's question as best you can. "
@@ -31,12 +31,6 @@ system_prompt = (
     "Otherwise, always attempt a helpful, detailed answer. Be polite and professional.\n\n"
     "Context from documents:\n{context}"
 )
-
-prompt = ChatPromptTemplate.from_messages([
-    ("system", system_prompt),
-    MessagesPlaceholder("chat_history"),
-    ("human", "{input}"),
-])
 
 def process_and_store_document(file_path: str):
     """Processes a document and stores its embeddings in Chroma DB."""
@@ -67,12 +61,29 @@ def build_chat_history(history: list) -> list:
             messages.append(AIMessage(content=msg["content"]))
     return messages
 
-def generate_answer(query: str, chat_history: list = None):
-    """Generates an answer using RAG with full conversation history."""
+def generate_answer(query: str, chat_history: list = None, modes: list = None):
+    """Generates an answer using RAG with full conversation history and active modes."""
     vectorstore = get_vectorstore()
     retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
 
-    question_answer_chain = create_stuff_documents_chain(llm, prompt)
+    dynamic_prompt = system_prompt_base
+    if modes:
+        if "Thinking" in modes:
+            dynamic_prompt += "\n\nProvide a step-by-step reasoning process before giving the final answer. Enclose your reasoning strictly in <thought>...</thought> tags."
+        if "Deep research" in modes:
+            dynamic_prompt += "\n\nProvide an exceptionally detailed, deep-dive analysis. Enclose your research progress strictly in <research>...</research> tags before answering."
+        if "Web search" in modes:
+            dynamic_prompt += "\n\nYou are performing a simulated web search. Enclose your search sources strictly in <search_results>...</search_results> tags."
+        if "Create image" in modes:
+            dynamic_prompt += "\n\nThe user wants to create an image. Instead of a normal answer, respond with a highly detailed descriptive prompt for an image generation model, enclosed strictly in [IMAGE_PROMPT]...[/IMAGE_PROMPT] tags."
+
+    dynamic_chat_prompt = ChatPromptTemplate.from_messages([
+        ("system", dynamic_prompt),
+        MessagesPlaceholder("chat_history"),
+        ("human", "{input}"),
+    ])
+
+    question_answer_chain = create_stuff_documents_chain(llm, dynamic_chat_prompt)
     rag_chain = create_retrieval_chain(retriever, question_answer_chain)
 
     lc_history = build_chat_history(chat_history) if chat_history else []
