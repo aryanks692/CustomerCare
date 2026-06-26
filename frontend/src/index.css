@@ -355,8 +355,16 @@ body {
   color: #818cf8;
 }
 
-.menu-item.active-mode svg {
-  color: #818cf8;
+.badge-new {
+  margin-left: auto;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .gemini-input-area:focus-within {

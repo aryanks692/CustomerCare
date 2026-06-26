@@ -10,3 +10,5 @@ pypdf2
 unstructured
 sqlalchemy
 python-multipart
+psycopg2-binary
+pandas

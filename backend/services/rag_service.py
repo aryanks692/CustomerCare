@@ -17,7 +17,14 @@ embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 # LLM setup (Using Gemini)
 # The API key should be set in environment variables as GOOGLE_API_KEY
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+# Lazy-initialized so dotenv has time to load before the model is constructed.
+_llm = None
+
+def get_llm():
+    global _llm
+    if _llm is None:
+        _llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+    return _llm
 
 # RAG Prompt base
 system_prompt_base = (
@@ -83,7 +90,7 @@ def generate_answer(query: str, chat_history: list = None, modes: list = None):
         ("human", "{input}"),
     ])
 
-    question_answer_chain = create_stuff_documents_chain(llm, dynamic_chat_prompt)
+    question_answer_chain = create_stuff_documents_chain(get_llm(), dynamic_chat_prompt)
     rag_chain = create_retrieval_chain(retriever, question_answer_chain)
 
     lc_history = build_chat_history(chat_history) if chat_history else []
@@ -94,5 +101,5 @@ def generate_answer(query: str, chat_history: list = None, modes: list = None):
 def summarize_conversation(history_text: str):
     """Summarizes a conversation for human handoff."""
     summary_prompt = f"Summarize the following customer support conversation for a human agent. Focus on the user's main issue and what has been discussed so far.\n\nConversation:\n{history_text}"
-    response = llm.invoke(summary_prompt)
+    response = get_llm().invoke(summary_prompt)
     return response.content
